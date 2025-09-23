@@ -132,7 +132,7 @@ const upload = multer({
       'text/plain',
       'application/json',
       'application/octet-stream'
-    ];
+    ]; 
     
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
@@ -182,6 +182,7 @@ const healthCheck = (req, res) => {
   });
 };
 
+// server.js - Updated upload endpoint
 const uploadToIPFS = async (req, res) => {
   let filePath = null;
   
@@ -199,9 +200,19 @@ const uploadToIPFS = async (req, res) => {
 
     // Read file content
     const fileContent = fs.readFileSync(filePath);
+    
+    // Add file size validation
+    if (fileContent.length > 100 * 1024 * 1024) { // 100MB
+      return res.status(413).json({
+        error: "File size exceeds 100MB limit",
+        code: "FILE_TOO_LARGE"
+      });
+    }
 
-    // Upload to IPFS
-    const uploadResult = await storage.upload(fileContent);
+    console.log(`Uploading file to IPFS: ${req.file.originalname} (${fileContent.length} bytes)`);
+
+    // Upload to IPFS with retry logic
+    const uploadResult = await retryUpload(() => storage.upload(fileContent), 3);
     const ipfsUrl = storage.resolveScheme(uploadResult);
 
     console.log(`File uploaded successfully: ${req.file.originalname} -> ${ipfsUrl}`);
@@ -221,14 +232,46 @@ const uploadToIPFS = async (req, res) => {
   } catch (error) {
     console.error("Error uploading file to IPFS:", error);
     
+    // Handle specific Thirdweb/IPFS errors
+    let errorMessage = "Failed to upload file to IPFS";
+    let errorCode = "UPLOAD_ERROR";
+    
+    if (error.message.includes("ECONNRESET") || error.message.includes("fetch failed")) {
+      errorMessage = "Network error connecting to IPFS. Please try again.";
+      errorCode = "NETWORK_ERROR";
+    } else if (error.message.includes("timeout")) {
+      errorMessage = "IPFS upload timeout. Please try again with a smaller file.";
+      errorCode = "TIMEOUT_ERROR";
+    }
+
     res.status(500).json({
-      error: "Failed to upload file to IPFS",
-      code: "UPLOAD_ERROR",
+      error: errorMessage,
+      code: errorCode,
       details: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   } finally {
     if (filePath) {
       cleanupFile(filePath);
+    }
+  }
+};
+
+// Retry logic for IPFS uploads
+const retryUpload = async (uploadFn, maxRetries = 3) => {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await uploadFn();
+    } catch (error) {
+      console.log(`Upload attempt ${attempt} failed:`, error.message);
+      
+      if (attempt === maxRetries) {
+        throw error;
+      }
+      
+      // Wait before retry (exponential backoff)
+      const delay = Math.min(1000 * Math.pow(2, attempt), 10000);
+      console.log(`Retrying in ${delay}ms...`);
+      await new Promise(resolve => setTimeout(resolve, delay));
     }
   }
 };
