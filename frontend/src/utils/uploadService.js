@@ -1,7 +1,15 @@
 import { useCallback } from "react";
 
 // If you want to use it inside a component, keep it as is but remove the export
-export const useUploadToIPFS = () => {
+export const useUploadToIPFS = (platform="pinata") => {
+  let link
+  if ( platform === "pinata") {
+    link = "http://localhost:3000/api/upload-pinata"
+  } else {
+    link = "http://localhost:3000/api/upload-thirdweb"
+  }
+ 
+  console.log("link-----------", link)
   const uploadToIPFS = useCallback((file, setProgress) => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -21,7 +29,7 @@ export const useUploadToIPFS = () => {
       });
 
       // Configure request
-      xhr.open("POST", "https://creatoz-ipfs.onrender.com/api/upload");
+      xhr.open("POST", link);
       xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
 
       // Handle successful response
@@ -48,13 +56,13 @@ export const useUploadToIPFS = () => {
               const errorData = JSON.parse(xhr.responseText);
               errorMessage = errorData.error || errorMessage;
             } catch (e) {
-              errorMessage = `Upload failed with status: ${xhr.status}`;
+              errorMessage = `Upload failed with status: ${xhr.status} try switching platform`;
             }
             console.error(`Upload failed (${xhr.status}):`, errorMessage);
             reject(new Error(errorMessage));
           } else {
             // Server errors
-            console.error(`Upload failed with server error (${xhr.status})`);
+            console.error(`Upload failed with server error (${xhr.status}), try switching platform`);
             reject(new Error("Server error. Please try again later."));
           }
         } catch (parseError) {
@@ -106,7 +114,7 @@ export const useUploadToIPFS = () => {
         reject(new Error("Failed to prepare upload request"));
       }
     });
-  }, []);
+  }, [platform]);
 
   return uploadToIPFS;
 };

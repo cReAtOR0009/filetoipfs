@@ -9,14 +9,15 @@ const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const { ThirdwebStorage } = require("@thirdweb-dev/storage");
+const  pinataService  = require('./utils/pinataService.js');
 
 // Environment configuration
 require("dotenv").config();
 
-// Constants
+// Constants 
 const PORT = process.env.PORT || 3000;
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
-const UPLOAD_DIR = "uploads/";
+const UPLOAD_DIR = "uploads/"; 
 
 // Initialize Express app
 const app = express();
@@ -142,6 +143,23 @@ const upload = multer({
   }
 });
 
+// ✅ Test Pinata connection on startup with error handling
+const testPinataConnection = async () => {
+  try {
+    console.log('🔐 Testing Pinata connection...');
+    console.log('PINATA_JWT present:', !!process.env.PINATA_JWT);
+    
+    await pinataService.testAuthentication();
+    console.log('✅ Pinata connection successful');
+  } catch (error) {
+    console.error('❌ Pinata connection failed:', error.message);
+    console.log('⚠️  Uploads will fail until Pinata is properly configured');
+  }
+};
+
+// Call the function
+testPinataConnection();
+
 // ======================
 // UTILITY FUNCTIONS
 // ======================
@@ -184,6 +202,7 @@ const healthCheck = (req, res) => {
 
 // server.js - Updated upload endpoint
 const uploadToIPFS = async (req, res) => {
+  console.log("using---thirdweb--------")
   let filePath = null;
   
   try {
@@ -219,7 +238,7 @@ const uploadToIPFS = async (req, res) => {
 
     res.status(200).json({
       status: "success",
-      message: "File uploaded to IPFS successfully",
+      message: "File uploaded to IPFS via Thirdweb successfully",
       data: {
         ipfsUrl,
         fileName: req.file.originalname,
@@ -311,10 +330,86 @@ app.get("/", healthCheck);
 app.get("/api/stats", generalLimiter, getStats);
 
 // File upload route (using the original endpoint for compatibility)
-app.post("/upload", uploadLimiter, upload.single("file"), uploadToIPFS);
+app.post("/api/upload-thirdweb", uploadLimiter, upload.single("file"), uploadToIPFS);
 
-// Additional API route (for future use)
-app.post("/api/upload", uploadLimiter, upload.single("file"), uploadToIPFS);
+app.post("/api/upload-pinata", upload.single("file"), async (req, res) => {
+  let filePath = null;
+  
+  try {
+    if (!req.file) {
+      return res.status(400).json({ 
+        error: "No file uploaded",
+        code: "NO_FILE" 
+      });
+    }
+
+    filePath = req.file.path;
+    
+    // Validate file size
+    if (req.file.size > 100 * 1024 * 1024) {
+      return res.status(413).json({
+        error: "File size exceeds 100MB limit",
+        code: "FILE_TOO_LARGE"
+      });
+    }
+
+    console.log(`📤 Uploading to Pinata: ${req.file.originalname}`);
+
+    // Upload to Pinata
+    const pinataResult = await pinataService.uploadFile(filePath, req.file.originalname);
+    
+    const ipfsUrl = `https://gateway.pinata.cloud/ipfs/${pinataResult.IpfsHash}`;
+
+    res.status(200).json({
+      status: "success",
+      message: "File uploaded to IPFS via Pinata",
+      data: {
+        ipfsUrl,
+        ipfsHash: pinataResult.IpfsHash,
+        fileName: req.file.originalname,
+        size: req.file.size,
+        mimeType: req.file.mimetype,
+        timestamp: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    console.error("❌ Upload error:", error.message);
+    
+    res.status(500).json({
+      error: error.message.includes('authentication') 
+        ? "Pinata authentication failed. Check your API keys." 
+        : "Upload failed. Please try again.",
+      code: "UPLOAD_ERROR"
+    });
+  } finally {
+    // Clean up temporary file
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  }
+});
+
+// ✅ Simple test route
+app.get("/api/pinata-test", async (req, res) => {
+  try {
+    console.log('🔐 Testing Pinata connection via API...');
+    const result = await pinataService.testAuthentication();
+    res.json({ 
+      status: "success",  
+      message: "Pinata connection working",
+      data: result
+    });
+  } catch (error) {
+    console.log("ERROR----------", error)
+    res.status(500).json({ 
+      status: "error", 
+      message: "Pinata connection failed",
+      error: error.message 
+    });
+  }
+});
+
 
 // ======================
 // ERROR HANDLING MIDDLEWARE

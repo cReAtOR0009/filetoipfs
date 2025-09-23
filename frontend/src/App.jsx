@@ -18,6 +18,7 @@ import DisclaimerSection, {
   useDisclaimer,
 } from "./components/Disclaimer";
 import NotificationSystem from "./components/NotificationSystem";
+import Platform from "./components/Platform";
 
 export default function IPFSUploader() {
   const {
@@ -32,10 +33,11 @@ export default function IPFSUploader() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [platform, setPlatform] = useState("pinata")
    const { addNotification } = useNotification();
 
   const { uploadHistory, addToHistory, removeFromHistory, clearHistory } = useUploadHistory();
-  
+
   const handleRemoveFromHistory = (itemId, clearAll = false) => {
   if (clearAll) {
     clearHistory();
@@ -44,30 +46,53 @@ export default function IPFSUploader() {
     removeFromHistory(itemId);
   }
 };
-  const uploadToIPFS = useUploadToIPFS();
+ const uploadToIPFS = useUploadToIPFS(platform);
 
-  const processFile = async (file) => {
-    setLoading(true);
-    setProgress(0);
-    setUploadedFile(file);
+ // In your frontend upload function
+const processFile = async (file) => {
+  setLoading(true);
+  setProgress(0);
+  setUploadedFile(file);
 
-    try {
-      const data = await uploadToIPFS(file, setProgress);
-      // console.log("data-----------", data.data.ipfsUrl); 
-      // console.log("data-----------", data);
-      setIpfsUrl(data.data.ipfsUrl); 
-      addToHistory(file, data.data.ipfsUrl); 
-      addNotification("File successfully uploaded to IPFS!", {type: 'success', 
-  duration: 2000});
-    } catch (error) {
-      console.error("Error uploading file to IPFS:", error);
-      addNotification("Upload failed. Please try again.", {type: 'error', 
-  duration: 2000});
-    } finally {
-      setLoading(false);
-      setTimeout(() => setProgress(0), 1000);
+  try {
+    const response = await uploadToIPFS(file, setProgress);
+    
+    // Extract data based on platform
+    let data_ipfsUrl;
+    if (platform === "pinata") {
+      data_ipfsUrl = response.data.ipfsUrl;
+    } else {
+      // For thirdweb or other platforms, adjust the path as needed
+      data_ipfsUrl = response.data.ipfsUrl || response.ipfsUrl;
     }
-  };
+
+    setIpfsUrl(data_ipfsUrl);
+    addToHistory(file, data_ipfsUrl);
+
+    addNotification(`File successfully uploaded to IPFS via ${platform}!`, {
+      type: 'success', 
+      duration: 2000
+    });
+    
+    // Optional: Log platform-specific data
+    if (platform === "pinata" && response.data.ipfsHash) {
+      console.log("Pinata Hash:", response.data.ipfsHash);
+      console.log("Pinata Manager:", response.data.pinataUrl);
+    }
+    
+  } catch (error) {
+    console.error("Upload error:", error);
+    addNotification(error.message || "Upload failed. Please try again or switch platform.", {
+  action: () => setPlatform(platform === "pinata" ? "thirdweb" : "pinata"),
+  actionText: "Switch Platform",
+  type: 'error', 
+  duration: 5000
+});
+  } finally {
+    setLoading(false);
+    setTimeout(() => setProgress(0), 1000);
+  }
+};
 
   const handleCopy = useCallback(async () => {
     if (!ipfsUrl) return;
@@ -101,6 +126,7 @@ export default function IPFSUploader() {
         <div className="logo">
           <Database className="file-icon" />
         </div>
+        <Platform platform={platform} setPlatform={setPlatform}/>
         <h1 className="logo-title">IPFS</h1>
         <ThemeToggle />
       </div>

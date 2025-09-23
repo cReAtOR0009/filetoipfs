@@ -6,7 +6,7 @@ const Header = () => (
     <h1 className="main-title">IPFS Uploader</h1>
     
     <p className="subtitle">
-      This project implements a full-stack decentralized file storage system using IPFS technology. The architecture consists of a React frontend interface coupled with a secure Node.js backend server. Files are processed through Thirdweb's SDK to ensure reliable uploads to the IPFS network, creating tamper-proof, permanent storage links. The solution provides users with immutable file storage capabilities while maintaining security and accessibility.
+      This project implements a full-stack decentralized file storage system using IPFS technology. The architecture consists of a React frontend interface coupled with a secure Node.js backend server. Files are processed through Pinata/Thirdweb's SDK to ensure reliable uploads to the IPFS network, creating tamper-proof, permanent storage links. The solution provides users with immutable file storage capabilities while maintaining security and accessibility.
     </p>
 
     <FeaturePills />
