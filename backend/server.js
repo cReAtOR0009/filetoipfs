@@ -1,79 +1,355 @@
 // server.js
 const express = require("express");
-const dotEnv = require("dotenv").config();
-const multer = require("multer");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const compression = require("compression");
+const morgan = require("morgan");
 const cors = require("cors");
+const multer = require("multer");
 const fs = require("fs");
-const { ThirdwebStorage } = require("@thirdweb-dev/storage");
-const PORT = process.env.PORT || 3000;
-const app = express();
 const path = require("path");
+const { ThirdwebStorage } = require("@thirdweb-dev/storage");
 
+// Environment configuration
+require("dotenv").config();
+
+// Constants
+const PORT = process.env.PORT || 3000;
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+const UPLOAD_DIR = "uploads/";
+
+// Initialize Express app
+const app = express();
+
+// Thirdweb Storage initialization
 const storage = new ThirdwebStorage({
-  secretKey: process.env.SECRET_KEY,
+  secretKey: process.env.THIRDWEB_SECRET_KEY,
 });
 
-app.use(cors());
-app.use(express.json());
 
-app.use(express.urlencoded({ extended: true }));
-
-const myMiddleware = (req, res, next) => {
-  console.log("Server Request");
-  next();
-};
-// Set up multer for handling file uploads
-// const upload = multer();
-const upload = multer({ dest: "uploads/" }); // Set the destination folder where files will be stored temporarily
-
-// POST endpoint for uploading files to IPFS
-app.post("/upload", upload.single("file"), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: "No file uploaded" });
+//CORS configuration - allow all origins in development
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps, Postman, etc.)
+    if (!origin) return callback(null, true);
+    
+    // In development, allow all origins
+    if (process.env.NODE_ENV === 'development') {
+      return callback(null, true);
     }
+    
+    // In production, restrict to specific domains
+    const allowedDomains = process.env.ALLOWED_DOMAINS 
+      ? process.env.ALLOWED_DOMAINS.split(',') 
+      : [];
+    
+    if (allowedDomains.indexOf(origin) !== -1 || allowedDomains.length === 0) {
+      callback(null, true);
+    } else {
+      // Still allow the request but log it (don't block)
+      console.log('CORS warning: Request from unapproved origin:', origin);
+      callback(null, true); 
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+};
 
-    // Access uploaded file details using req.file
-    const file = req.file;
-    // console.log(file)
 
-    // Read the contents of the uploaded file
-    const fileContent = fs.readFileSync(file.path);
+// Apply CORS middleware
+app.use(cors(corsOptions));
 
-    // Call your storage function passing the file content
-    const result = await storage.upload(fileContent);
+// Handle preflight requests
+app.options('*', cors(corsOptions));
 
-    // Resolve the IPFS URL
-    const ipfsUrl = storage.resolveScheme(result);
+// ======================
+// MIDDLEWARE CONFIGURATION
+// ======================
 
-    // Send the IPFS URL as response
-    res.json({ ipfsUrl });
+// Security headers
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
 
-    // Delete the temporary file after uploading
-    fs.unlinkSync(file.path);
-  } catch (error) {
-    console.error("Error uploading file to IPFS:", error);
-    res.status(500).json({ error: "Internal server error" });
+// Rate limiting
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Limit each IP to 10 uploads per windowMs
+  message: {
+    error: "Too many upload attempts, please try again later.",
+    retryAfter: 900
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  message: {
+    error: "Too many requests, please try again later."
   }
 });
 
-app.get("/", myMiddleware, (req, res, next) =>
-  res.send("ipfs Server is Running")
-);
+// Compression middleware
+app.use(compression());
 
-app.get("/home", (req, res) => {
-  // res.sendFile(path.resolve(__dirname, '../frontend', 'index.html'));
+// Logging middleware
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// ======================
+// FILE UPLOAD CONFIGURATION
+// ======================
+
+// Ensure upload directory exists
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: UPLOAD_DIR,
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: 1
+  },
+  fileFilter: (req, file, cb) => {
+    // Basic security check
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+      'video/mp4',
+      'video/mpeg',
+      'video/quicktime',
+      'application/pdf',
+      'text/plain',
+      'application/json',
+      'application/octet-stream'
+    ];
+    
+    if (allowedMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error(`File type ${file.mimetype} is not allowed`), false);
+    }
+  }
 });
 
-app.use((err, res, req, next) => {
-  res.status(500).send({
-    status: 500,
-    message: err.message,
-    data: {},
+// ======================
+// UTILITY FUNCTIONS
+// ======================
+
+const cleanupFile = (filePath) => {
+  if (fs.existsSync(filePath)) {
+    fs.unlink(filePath, (err) => {
+      if (err) {
+        console.error(`Error deleting temporary file ${filePath}:`, err);
+      }
+    });
+  }
+};
+
+const validateFile = (file) => {
+  if (!file) {
+    return { isValid: false, error: "No file uploaded" };
+  }
+
+  if (file.size > MAX_FILE_SIZE) {
+    return { isValid: false, error: "File size exceeds maximum limit" };
+  }
+
+  return { isValid: true, error: null };
+};
+
+// ======================
+// ROUTE HANDLERS
+// ======================
+
+const healthCheck = (req, res) => {
+  res.status(200).json({
+    status: "success",
+    message: "IPFS Server is running",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+};
+
+const uploadToIPFS = async (req, res) => {
+  let filePath = null;
+  
+  try {
+    // Validate file
+    const validation = validateFile(req.file);
+    if (!validation.isValid) {
+      return res.status(400).json({ 
+        error: validation.error,
+        code: "VALIDATION_ERROR"
+      });
+    }
+
+    filePath = req.file.path;
+
+    // Read file content
+    const fileContent = fs.readFileSync(filePath);
+
+    // Upload to IPFS
+    const uploadResult = await storage.upload(fileContent);
+    const ipfsUrl = storage.resolveScheme(uploadResult);
+
+    console.log(`File uploaded successfully: ${req.file.originalname} -> ${ipfsUrl}`);
+
+    res.status(200).json({
+      status: "success",
+      message: "File uploaded to IPFS successfully",
+      data: {
+        ipfsUrl,
+        fileName: req.file.originalname,
+        size: req.file.size,
+        mimeType: req.file.mimetype,
+        timestamp: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    console.error("Error uploading file to IPFS:", error);
+    
+    res.status(500).json({
+      error: "Failed to upload file to IPFS",
+      code: "UPLOAD_ERROR",
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  } finally {
+    if (filePath) {
+      cleanupFile(filePath);
+    }
+  }
+};
+
+const getStats = async (req, res) => {
+  try {
+    res.status(200).json({
+      status: "success",
+      data: {
+        server: {
+          uptime: process.uptime(),
+          memoryUsage: process.memoryUsage(),
+          nodeVersion: process.version
+        },
+        limits: {
+          maxFileSize: MAX_FILE_SIZE,
+          uploadDir: UPLOAD_DIR
+        }
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "Failed to retrieve server statistics",
+      code: "STATS_ERROR"
+    });
+  }
+};
+
+// ======================
+// ROUTES
+// ======================
+
+// Health check route
+app.get("/", healthCheck);
+
+// Server statistics
+app.get("/api/stats", generalLimiter, getStats);
+
+// File upload route (using the original endpoint for compatibility)
+app.post("/upload", uploadLimiter, upload.single("file"), uploadToIPFS);
+
+// Additional API route (for future use)
+app.post("/api/upload", uploadLimiter, upload.single("file"), uploadToIPFS);
+
+// ======================
+// ERROR HANDLING MIDDLEWARE
+// ======================
+
+// 404 handler
+app.use("*", (req, res) => {
+  res.status(404).json({
+    error: "Route not found",
+    code: "ROUTE_NOT_FOUND",
+    path: req.originalUrl
   });
 });
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+// Global error handler
+app.use((error, req, res, next) => {
+  // Multer errors
+  if (error instanceof multer.MulterError) {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error: "File too large",
+        code: "FILE_TOO_LARGE",
+        maxSize: MAX_FILE_SIZE
+      });
+    }
+    
+    if (error.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({
+        error: "Too many files uploaded",
+        code: "TOO_MANY_FILES"
+      });
+    }
+  }
+
+  // CORS errors - return proper CORS headers even for errors
+  if (error.message === 'Not allowed by CORS') {
+    return res.status(403).json({
+      error: "CORS policy violation",
+      code: "CORS_ERROR"
+    });
+  }
+
+  // Default error response
+  console.error("Unhandled error:", error);
+  
+  res.status(500).json({
+    error: "Internal server error",
+    code: "INTERNAL_ERROR",
+    ...(process.env.NODE_ENV === 'development' && { stack: error.stack })
+  });
 });
+
+// ======================
+// SERVER INITIALIZATION
+// ======================
+
+const server = app.listen(PORT, () => {
+  console.log(`
+🚀 IPFS Upload Server is running!
+📍 Port: ${PORT}
+🌍 Environment: ${process.env.NODE_ENV || 'development'}
+📁 Upload directory: ${UPLOAD_DIR}
+💾 Max file size: ${MAX_FILE_SIZE / (1024 * 1024)}MB
+🔧 CORS: Enabled for all origins (development)
+🕒 Started at: ${new Date().toISOString()}
+  `);
+});
+
+// Graceful shutdown
+const gracefulShutdown = (signal) => {
+  console.log(`\nReceived ${signal}. Starting graceful shutdown...`);
+  server.close(() => {
+    console.log('HTTP server closed.');
+    process.exit(0);
+  });
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+module.exports = app;
