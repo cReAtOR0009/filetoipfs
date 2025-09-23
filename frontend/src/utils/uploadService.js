@@ -4,9 +4,9 @@ import { useCallback } from "react";
 export const useUploadToIPFS = (platform="pinata") => {
   let link
   if ( platform === "pinata") {
-    link = "http://localhost:3000/api/upload-pinata"
+    link = "https://creatoz-ipfs.onrender.com/api/upload-pinata"
   } else {
-    link = "http://localhost:3000/api/upload-thirdweb"
+    link = "https://creatoz-ipfs.onrender.com/api/upload-thirdweb"
   }
  
   console.log("link-----------", link)
