@@ -34,7 +34,16 @@ export default function IPFSUploader() {
   const [uploadedFile, setUploadedFile] = useState(null);
    const { addNotification } = useNotification();
 
-  const { uploadHistory, addToHistory } = useUploadHistory();
+  const { uploadHistory, addToHistory, removeFromHistory, clearHistory } = useUploadHistory();
+  
+  const handleRemoveFromHistory = (itemId, clearAll = false) => {
+  if (clearAll) {
+    clearHistory();
+    addNotification('All history cleared', { type: 'info' });
+  } else {
+    removeFromHistory(itemId);
+  }
+};
   const uploadToIPFS = useUploadToIPFS();
 
   const processFile = async (file) => {
@@ -105,7 +114,9 @@ export default function IPFSUploader() {
           uploadedFile={uploadedFile}
         />
         <ResultsSection ipfsUrl={ipfsUrl} onCopy={handleCopy} />
-        <UploadHistory uploadHistory={uploadHistory} />
+        <UploadHistory uploadHistory={uploadHistory} 
+  onRemoveItem={handleRemoveFromHistory} 
+ />
         {/* <DisclaimerSection /> */}
         <Footer />
       </div>

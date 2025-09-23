@@ -16,7 +16,7 @@ export const useUploadToIPFS = () => {
             (event.loaded * 100) / event.total
           );
           setProgress(percentCompleted);
-          console.log(`Upload progress: ${percentCompleted}%`);
+          // console.log(`Upload progress: ${percentCompleted}%`);
         }
       });
 

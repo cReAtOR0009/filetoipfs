@@ -1,4 +1,3 @@
-// hooks/useUploadHistory.js
 import { useState, useEffect } from "react";
 
 export const useUploadHistory = () => {
@@ -17,7 +16,6 @@ export const useUploadHistory = () => {
   useEffect(() => {
     try {
       localStorage.setItem("uploadHistory", JSON.stringify(uploadHistory));
-      console.log("Saved to localStorage:", uploadHistory);
     } catch (error) {
       console.error("Error saving to localStorage:", error);
     }
@@ -37,10 +35,17 @@ export const useUploadHistory = () => {
 
     setUploadHistory(prev => {
       const newHistory = [historyItem, ...prev.filter(item => item.url !== ipfsUrl).slice(0, 9)];
-      console.log("Setting new history:", newHistory);
       return newHistory;
     });
   };
 
-  return { uploadHistory, addToHistory };
+  const removeFromHistory = (id) => {
+    setUploadHistory(prev => prev.filter(item => item.id !== id));
+  };
+
+  const clearHistory = () => {
+    setUploadHistory([]);
+  };
+
+  return { uploadHistory, addToHistory, removeFromHistory, clearHistory };
 };
