@@ -111,11 +111,16 @@ label {
 }
 .dropzone {
   border: 1px solid rgb(107, 3, 112);
+  background: #743f93;
   border-radius: 10px;
   cursor: pointer;
   text-align: center;
-  padding-block: 10px;
+  padding: 10px;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  transition: all 256ms ease-in-out;
+}
+.dropzone:hover {
+  scale: 1.1;
 }
 
 button {
@@ -138,11 +143,24 @@ button {
   /* background-color: #0d0015; */
   text-align: center;
   overflow-x: visible;
+  transition: all 256ms ease;
+}
+
+#ipfsUrlContainer:hover {
+  scale: 1.1;
+}
+
+#ipfsUrlContainer div+div {
+
+  padding: 10px;
+  background: #743f93;
+  border-radius: 10px;
+  text-align: start;
 }
 #ipfsUrl {
   /* margin-top: 50px; */
   /* border: 1px solid red; */
-  background-color: #17021d;
+  /* background-color: #17021d; */
   text-align: center;
   display: inline;
   word-break: break-word;
@@ -151,31 +169,6 @@ button {
 i {
   cursor: pointer;
 }
-.loading {
-  /* Styles for loading animation */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 10px;
-  border-radius: 50%;
-  border: 5px solid rgb(70, 2, 61);
-  border-bottom: 10px dotted rgb(255, 255, 255);
-  border-top: 10px dotted #fff;
-  height: 100px;
-  width: 100px;
-  animation: spin 2s linear infinite;
-  /* background-color: red; */
-}
-@keyframes spin {
-  from {
-    transform: rotate(0deg); /* Starting rotation angle */
-  }
-  to {
-    transform: rotate(360deg); /* Ending rotation angle */
-  }
-}
-
-
 
 .spinner {
    position: absolute;
@@ -276,7 +269,7 @@ i {
   /* Styles for progress bar */
   text-align: center;
   height: 100%;
-  background-color: #4caf50;
+  background-color: #854aa8;
   border-radius: 5px;
 }
 
