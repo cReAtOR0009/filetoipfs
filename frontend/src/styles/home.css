@@ -3,18 +3,8 @@
 }
 /* CSS Variables for Themes */
 :root {
-  --primary-gradient: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #581c87 50%,
-    #0f172a 100%
-  );
-  --light-gradient: linear-gradient(
-    135deg,
-    #f8fafc 0%,
-    #e0e7ff 50%,
-    #f8fafc 100%
-  );
+  --primary-gradient: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
+  --light-gradient: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 50%, #f8fafc 100%);
   --card-bg-dark: rgba(15, 23, 42, 0.8);
   --card-bg-light: rgba(159, 162, 165, 0.9);
   --text-dark: #ffffff;
@@ -153,8 +143,6 @@
   z-index: 1;
 }
 
-
-
 /* Notification System Styles */
 .notifications {
   position: fixed;
@@ -229,7 +217,7 @@
     right: 10px;
     left: 10px;
   }
-  
+
   .notification {
     min-width: auto;
     width: 100%;
@@ -666,15 +654,15 @@
   .disclaimer-overlay {
     padding: 10px;
   }
-  
+
   .disclaimer-modal {
     max-height: 95vh;
   }
-  
+
   .modal-actions {
     flex-direction: column;
   }
-  
+
   .point-item {
     padding: 8px;
   }
@@ -1107,7 +1095,7 @@
 .copy-icon {
   width: 2rem;
   height: 2rem;
-  color:  #2563eb;
+  color: #2563eb;
 }
 
 .url-value {
@@ -1322,7 +1310,7 @@
   .file-icon {
     width: 1rem;
     height: 1rem;
-    color:  #2563eb;;
+    color: #2563eb;
   }
   .card {
     padding: 0.5rem;
@@ -1335,10 +1323,10 @@
     scale: 1.1;
     background: #2563eb;
   }
-  
+
   .copy-icon {
-  width: 1rem;
-  height: 1rem;
-  color:  #2563eb;
-}
+    width: 1rem;
+    height: 1rem;
+    color: #2563eb;
+  }
 }

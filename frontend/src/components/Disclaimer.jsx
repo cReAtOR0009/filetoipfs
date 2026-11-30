@@ -1,6 +1,6 @@
 // components/Disclaimer.jsx
-import { useState, useEffect } from 'react';
-import { AlertTriangle, X, Check, FileWarning } from 'lucide-react';
+import { useState } from "react";
+import { AlertTriangle, X, Check, FileWarning } from "lucide-react";
 
 const DisclaimerSection = () => (
   <div className="disclaimer-container">
@@ -10,9 +10,8 @@ const DisclaimerSection = () => (
     </h4>
     <div className="disclaimer-content">
       <p>
-        <strong>Copyright Notice:</strong> Only upload files you own
-        or have permission to distribute. IPFS links are permanent and
-        cannot be deleted.
+        <strong>Copyright Notice:</strong> Only upload files you own or have permission to
+        distribute. IPFS links are permanent and cannot be deleted.
       </p>
       <ul className="disclaimer-list">
         <li>✓ You maintain full ownership and copyright of your uploaded files</li>
@@ -22,7 +21,9 @@ const DisclaimerSection = () => (
         <li>✗ Distribution of illegal, harmful, or malicious content is strictly forbidden</li>
         <li>✗ You must have proper authorization to upload all submitted content</li>
         <li>✗ You assume complete responsibility for all uploaded files and their compliance</li>
-        <li>✗ The service provider bears no liability for user-uploaded content or copyright issues</li>
+        <li>
+          ✗ The service provider bears no liability for user-uploaded content or copyright issues
+        </li>
       </ul>
     </div>
   </div>
@@ -30,23 +31,19 @@ const DisclaimerSection = () => (
 
 // Overlay Modal for first-time visitors
 const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onCancelUpload }) => {
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
+  const [isVisible, setIsVisible] = useState(true);
 
   if (!isVisible) return null;
 
   const handleAccept = () => {
-    localStorage.setItem('disclaimerAccepted', 'true');
-    localStorage.setItem('disclaimerAcceptedDate', new Date().toISOString());
+    localStorage.setItem("disclaimerAccepted", "true");
+    localStorage.setItem("disclaimerAcceptedDate", new Date().toISOString());
     setIsVisible(false);
     onAccept?.();
   };
 
   const handleUploadAccept = () => {
-    localStorage.setItem('uploadDisclaimerAccepted', 'true');
+    localStorage.setItem("uploadDisclaimerAccepted", "true");
     onUploadAccept?.();
   };
 
@@ -61,13 +58,13 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
               <X size={20} />
             </button>
           </div>
-          
+
           <div className="modal-content">
             <div className="warning-banner">
               <AlertTriangle size={24} />
               <strong>Important Legal Notice</strong>
             </div>
-            
+
             <div className="disclaimer-points">
               <div className="point-group">
                 <h4>By uploading, you confirm that:</h4>
@@ -84,7 +81,10 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
                 <ul>
                   <li>Files become publicly accessible to anyone with the link</li>
                   <li>You are solely responsible for the content you upload</li>
-                  <li>The service provider is not liable for any legal issues arising from your uploads</li>
+                  <li>
+                    The service provider is not liable for any legal issues arising from your
+                    uploads
+                  </li>
                   <li>Violations may result in permanent banning from the service</li>
                 </ul>
               </div>
@@ -93,7 +93,10 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
             <div className="legal-checkbox">
               <label>
                 <input type="checkbox" id="legal-agreement" />
-                <span>I have read, understood, and agree to these terms. I confirm I have the legal right to upload this file.</span>
+                <span>
+                  I have read, understood, and agree to these terms. I confirm I have the legal
+                  right to upload this file.
+                </span>
               </label>
             </div>
           </div>
@@ -102,7 +105,12 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
             <button onClick={onCancelUpload} className="btn btn-secondary">
               Cancel Upload
             </button>
-            <button onClick={handleUploadAccept} className="btn btn-primary" id="accept-upload-btn" disabled>
+            <button
+              onClick={handleUploadAccept}
+              className="btn btn-primary"
+              id="accept-upload-btn"
+              disabled
+            >
               I Accept Responsibility - Continue Upload
             </button>
           </div>
@@ -119,7 +127,7 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
           <AlertTriangle className="modal-icon" />
           <h2>Important Legal Disclaimer</h2>
         </div>
-        
+
         <div className="modal-content">
           <div className="welcome-section">
             <h3>Welcome to IPFS Uploader</h3>
@@ -155,9 +163,9 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
 
           <div className="legal-notice">
             <p>
-              <strong>Legal Notice:</strong> By using this service, you agree that you are solely responsible 
-              for ensuring you have the proper rights and permissions to upload any content. 
-              The service provider disclaims all liability for user-uploaded content.
+              <strong>Legal Notice:</strong> By using this service, you agree that you are solely
+              responsible for ensuring you have the proper rights and permissions to upload any
+              content. The service provider disclaims all liability for user-uploaded content.
             </p>
           </div>
         </div>
@@ -174,19 +182,14 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
 
 // Hook to manage disclaimer state
 export const useDisclaimer = () => {
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [showDisclaimer, setShowDisclaimer] = useState(
+    () => !localStorage.getItem("disclaimerAccepted"),
+  );
   const [showUploadDisclaimer, setShowUploadDisclaimer] = useState(false);
   const [pendingUpload, setPendingUpload] = useState(null);
 
-  useEffect(() => {
-    const accepted = localStorage.getItem('disclaimerAccepted');
-    if (!accepted) {
-      setShowDisclaimer(true);
-    }
-  }, []);
-
   const requireUploadDisclaimer = (file) => {
-    const accepted = localStorage.getItem('uploadDisclaimerAccepted');
+    const accepted = localStorage.getItem("uploadDisclaimerAccepted");
     if (!accepted) {
       setPendingUpload(file);
       setShowUploadDisclaimer(true);
@@ -211,7 +214,7 @@ export const useDisclaimer = () => {
     requireUploadDisclaimer,
     handleUploadAccept,
     handleCancelUpload,
-    onAccept: () => setShowDisclaimer(false)
+    onAccept: () => setShowDisclaimer(false),
   };
 };
 

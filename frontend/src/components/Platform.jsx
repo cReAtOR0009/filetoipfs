@@ -1,14 +1,13 @@
-const Platform = ({platform, setPlatform}) => {
+const Platform = ({ platform, setPlatform }) => {
+  const handleClick = () => {
+    setPlatform(platform === "pinata" ? "thirdweb" : "pinata");
+  };
 
-    const handleClick = () => {
-        setPlatform(platform === "pinata" ? "thirdweb" : "pinata")
-    }
-    
-    return (
-        <div className="theme-toggle" onClick={handleClick}>
-            {platform === "pinata" ? "pinata" : "thirdweb"}
-        </div>
-    )
-}
+  return (
+    <div className="theme-toggle" onClick={handleClick}>
+      {platform === "pinata" ? "pinata" : "thirdweb"}
+    </div>
+  );
+};
 
-export default Platform
+export default Platform;
