@@ -7,22 +7,20 @@ const morgan = require("morgan");
 const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
+const path = require("path");
 const { ThirdwebStorage } = require("@thirdweb-dev/storage");
 const pinataService = require("../utils/pinataService.js");
+const config = require("./config");
 
-// Environment configuration
-require("dotenv").config();
-
-// Constants
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
-const UPLOAD_DIR = "uploads/";
+const MAX_FILE_SIZE = config.upload.maxFileSize;
+const UPLOAD_DIR = config.upload.dir;
 
 // Initialize Express app
 const app = express();
 
 // Thirdweb Storage initialization
 const storage = new ThirdwebStorage({
-  secretKey: process.env.THIRDWEB_SECRET_KEY,
+  secretKey: config.thirdweb.secretKey,
 });
 
 //CORS configuration - allow all origins in development
@@ -32,14 +30,12 @@ const corsOptions = {
     if (!origin) return callback(null, true);
 
     // In development, allow all origins
-    if (process.env.NODE_ENV === "development") {
+    if (config.isDevelopment) {
       return callback(null, true);
     }
 
     // In production, restrict to specific domains
-    const allowedDomains = process.env.ALLOWED_DOMAINS
-      ? process.env.ALLOWED_DOMAINS.split(",")
-      : [];
+    const allowedDomains = config.cors.allowedOrigins;
 
     if (allowedDomains.indexOf(origin) !== -1 || allowedDomains.length === 0) {
       callback(null, true);
@@ -95,7 +91,7 @@ const generalLimiter = rateLimit({
 app.use(compression());
 
 // Logging middleware
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+app.use(morgan(config.isProduction ? "combined" : "dev"));
 
 // Body parsing middleware
 app.use(express.json({ limit: "10mb" }));
@@ -118,22 +114,7 @@ const upload = multer({
     files: 1,
   },
   fileFilter: (req, file, cb) => {
-    // Basic security check
-    const allowedMimeTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/gif",
-      "image/webp",
-      "video/mp4",
-      "video/mpeg",
-      "video/quicktime",
-      "application/pdf",
-      "text/plain",
-      "application/json",
-      "application/octet-stream",
-    ];
-
-    if (allowedMimeTypes.includes(file.mimetype)) {
+    if (config.upload.allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error(`File type ${file.mimetype} is not allowed`), false);
@@ -177,7 +158,7 @@ const healthCheck = (req, res) => {
     message: "IPFS Server is running",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV || "development",
+    environment: config.env,
   });
 };
 
@@ -202,8 +183,7 @@ const uploadToIPFS = async (req, res) => {
     const fileContent = fs.readFileSync(filePath);
 
     // Add file size validation
-    if (fileContent.length > 100 * 1024 * 1024) {
-      // 100MB
+    if (fileContent.length > MAX_FILE_SIZE) {
       return res.status(413).json({
         error: "File size exceeds 100MB limit",
         code: "FILE_TOO_LARGE",
@@ -247,7 +227,7 @@ const uploadToIPFS = async (req, res) => {
     res.status(500).json({
       error: errorMessage,
       code: errorCode,
-      details: process.env.NODE_ENV === "development" ? error.message : undefined,
+      details: config.isDevelopment ? error.message : undefined,
     });
   } finally {
     if (filePath) {
@@ -288,7 +268,7 @@ const getStats = async (req, res) => {
         },
         limits: {
           maxFileSize: MAX_FILE_SIZE,
-          uploadDir: UPLOAD_DIR,
+          uploadDir: `${path.basename(UPLOAD_DIR)}/`,
         },
       },
     });
@@ -327,7 +307,7 @@ app.post("/api/upload-pinata", upload.single("file"), async (req, res) => {
     filePath = req.file.path;
 
     // Validate file size
-    if (req.file.size > 100 * 1024 * 1024) {
+    if (req.file.size > MAX_FILE_SIZE) {
       return res.status(413).json({
         error: "File size exceeds 100MB limit",
         code: "FILE_TOO_LARGE",
@@ -339,7 +319,7 @@ app.post("/api/upload-pinata", upload.single("file"), async (req, res) => {
     // Upload to Pinata
     const pinataResult = await pinataService.uploadFile(filePath, req.file.originalname);
 
-    const ipfsUrl = `https://gateway.pinata.cloud/ipfs/${pinataResult.IpfsHash}`;
+    const ipfsUrl = `${config.pinata.gatewayUrl}/${pinataResult.IpfsHash}`;
 
     res.status(200).json({
       status: "success",
@@ -437,7 +417,7 @@ app.use((error, req, res, _next) => {
   res.status(500).json({
     error: "Internal server error",
     code: "INTERNAL_ERROR",
-    ...(process.env.NODE_ENV === "development" && { stack: error.stack }),
+    ...(config.isDevelopment && { stack: error.stack }),
   });
 });
 
