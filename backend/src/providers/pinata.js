@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const axios = require("axios");
 const FormData = require("form-data");
 const config = require("../config");
+const { withRetry } = require("../utils/retry");
 
 const API_URL = "https://api.pinata.cloud";
 
@@ -25,6 +26,32 @@ const authHeaders = () => {
   return { Authorization: `Bearer ${config.pinata.jwt}` };
 };
 
+/**
+ * Network failures, rate limiting and server errors are worth retrying; other errors are not.
+ * @param {any} error
+ */
+const isTransientError = (error) => {
+  const status = error.response?.status;
+  return status === undefined || status === 429 || status >= 500;
+};
+
+/** @param {import("./types").UploadedFile} file */
+const buildForm = (file) => {
+  const form = new FormData();
+  form.append("file", fs.createReadStream(file.path), { filename: file.originalName });
+  form.append(
+    "pinataMetadata",
+    JSON.stringify({
+      name: file.originalName,
+      keyvalues: {
+        uploadedBy: "ipfs-uploader",
+        timestamp: new Date().toISOString(),
+      },
+    }),
+  );
+  return form;
+};
+
 /** @type {import("./types").StorageProvider & { testAuthentication: () => Promise<unknown> }} */
 const pinata = {
   name: "pinata",
@@ -32,24 +59,22 @@ const pinata = {
 
   async upload(file) {
     try {
-      const form = new FormData();
-      form.append("file", fs.createReadStream(file.path), { filename: file.originalName });
-      form.append(
-        "pinataMetadata",
-        JSON.stringify({
-          name: file.originalName,
-          keyvalues: {
-            uploadedBy: "ipfs-uploader",
-            timestamp: new Date().toISOString(),
-          },
-        }),
-      );
+      const headers = authHeaders();
 
-      const response = await axios.post(`${API_URL}/pinning/pinFileToIPFS`, form, {
-        maxBodyLength: Infinity,
-        maxContentLength: Infinity,
-        timeout: 60_000,
-        headers: { ...form.getHeaders(), ...authHeaders() },
+      // The form wraps a read stream, so a fresh one is built for every attempt
+      const send = () => {
+        const form = buildForm(file);
+        return axios.post(`${API_URL}/pinning/pinFileToIPFS`, form, {
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
+          timeout: 60_000,
+          headers: { ...form.getHeaders(), ...headers },
+        });
+      };
+
+      const response = await withRetry(send, {
+        ...config.upload.retry,
+        shouldRetry: isTransientError,
       });
 
       const cid = response.data.IpfsHash;

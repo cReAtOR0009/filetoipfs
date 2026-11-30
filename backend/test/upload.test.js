@@ -116,6 +116,43 @@ describe("POST /api/upload-pinata", () => {
     await settle();
     expect(tempFiles()).toEqual(before);
   }, 20_000);
+
+  it("retries when Pinata is temporarily unavailable", async () => {
+    let calls = 0;
+    mockServer.use(
+      http.post(PINATA_PIN_URL, () => {
+        calls += 1;
+        return calls === 1
+          ? new HttpResponse("unavailable", { status: 503 })
+          : HttpResponse.json({ IpfsHash: "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG" });
+      }),
+    );
+
+    const res = await request(app)
+      .post("/api/upload-pinata")
+      .attach("file", PNG, { filename: "photo.png", contentType: "image/png" });
+
+    expect(res.status).toBe(200);
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry when Pinata rejects the credentials", async () => {
+    let calls = 0;
+    mockServer.use(
+      http.post(PINATA_PIN_URL, () => {
+        calls += 1;
+        return HttpResponse.json({ error: "Invalid authentication" }, { status: 401 });
+      }),
+    );
+
+    const res = await request(app)
+      .post("/api/upload-pinata")
+      .attach("file", PNG, { filename: "photo.png", contentType: "image/png" });
+
+    expect(res.status).toBe(500);
+    expect(res.body.error).toBe("Pinata authentication failed. Check your API keys.");
+    expect(calls).toBe(1);
+  });
 });
 
 describe("POST /api/upload-thirdweb", () => {
