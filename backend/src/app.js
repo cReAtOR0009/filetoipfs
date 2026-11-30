@@ -1,126 +1,34 @@
 // Express application: middleware, routes and error handling.
 const express = require("express");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
 const compression = require("compression");
 const morgan = require("morgan");
-const cors = require("cors");
-const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const { ThirdwebStorage } = require("@thirdweb-dev/storage");
 const pinataService = require("../utils/pinataService.js");
 const config = require("./config");
+const corsMiddleware = require("./middleware/cors");
+const { uploadLimiter, generalLimiter } = require("./middleware/rateLimit");
+const upload = require("./middleware/upload");
+const { notFound, errorHandler } = require("./middleware/errors");
 
 const MAX_FILE_SIZE = config.upload.maxFileSize;
 const UPLOAD_DIR = config.upload.dir;
 
-// Initialize Express app
 const app = express();
 
-// Thirdweb Storage initialization
 const storage = new ThirdwebStorage({
   secretKey: config.thirdweb.secretKey,
 });
 
-//CORS configuration - allow all origins in development
-const corsOptions = {
-  origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps, Postman, etc.)
-    if (!origin) return callback(null, true);
-
-    // In development, allow all origins
-    if (config.isDevelopment) {
-      return callback(null, true);
-    }
-
-    // In production, restrict to specific domains
-    const allowedDomains = config.cors.allowedOrigins;
-
-    if (allowedDomains.indexOf(origin) !== -1 || allowedDomains.length === 0) {
-      callback(null, true);
-    } else {
-      // Still allow the request but log it (don't block)
-      console.log("CORS warning: Request from unapproved origin:", origin);
-      callback(null, true);
-    }
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-};
-
-// Apply CORS middleware
-app.use(cors(corsOptions));
-
-// Handle preflight requests
-app.options("*", cors(corsOptions));
-
-// ======================
-// MIDDLEWARE CONFIGURATION
-// ======================
-
-// Security headers
-app.use(
-  helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-  }),
-);
-
-// Rate limiting
-const uploadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 uploads per windowMs
-  message: {
-    error: "Too many upload attempts, please try again later.",
-    retryAfter: 900,
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
-  message: {
-    error: "Too many requests, please try again later.",
-  },
-});
-
-// Compression middleware
+app.use(corsMiddleware);
+app.options("*", corsMiddleware);
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(compression());
-
-// Logging middleware
 app.use(morgan(config.isProduction ? "combined" : "dev"));
-
-// Body parsing middleware
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-
-// ======================
-// FILE UPLOAD CONFIGURATION
-// ======================
-
-// Ensure upload directory exists
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
-
-// Configure multer for file uploads
-const upload = multer({
-  dest: UPLOAD_DIR,
-  limits: {
-    fileSize: MAX_FILE_SIZE,
-    files: 1,
-  },
-  fileFilter: (req, file, cb) => {
-    if (config.upload.allowedMimeTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error(`File type ${file.mimetype} is not allowed`), false);
-    }
-  },
-});
 
 // ======================
 // UTILITY FUNCTIONS
@@ -291,9 +199,9 @@ app.get("/", healthCheck);
 app.get("/api/stats", generalLimiter, getStats);
 
 // File upload route (using the original endpoint for compatibility)
-app.post("/api/upload-thirdweb", uploadLimiter, upload.single("file"), uploadToIPFS);
+app.post("/api/upload-thirdweb", uploadLimiter, upload, uploadToIPFS);
 
-app.post("/api/upload-pinata", upload.single("file"), async (req, res) => {
+app.post("/api/upload-pinata", upload, async (req, res) => {
   let filePath = null;
 
   try {
@@ -370,55 +278,7 @@ app.get("/api/pinata-test", async (req, res) => {
   }
 });
 
-// ======================
-// ERROR HANDLING MIDDLEWARE
-// ======================
-
-// 404 handler
-app.use("*", (req, res) => {
-  res.status(404).json({
-    error: "Route not found",
-    code: "ROUTE_NOT_FOUND",
-    path: req.originalUrl,
-  });
-});
-
-// Global error handler
-app.use((error, req, res, _next) => {
-  // Multer errors
-  if (error instanceof multer.MulterError) {
-    if (error.code === "LIMIT_FILE_SIZE") {
-      return res.status(413).json({
-        error: "File too large",
-        code: "FILE_TOO_LARGE",
-        maxSize: MAX_FILE_SIZE,
-      });
-    }
-
-    if (error.code === "LIMIT_UNEXPECTED_FILE") {
-      return res.status(400).json({
-        error: "Too many files uploaded",
-        code: "TOO_MANY_FILES",
-      });
-    }
-  }
-
-  // CORS errors - return proper CORS headers even for errors
-  if (error.message === "Not allowed by CORS") {
-    return res.status(403).json({
-      error: "CORS policy violation",
-      code: "CORS_ERROR",
-    });
-  }
-
-  // Default error response
-  console.error("Unhandled error:", error);
-
-  res.status(500).json({
-    error: "Internal server error",
-    code: "INTERNAL_ERROR",
-    ...(config.isDevelopment && { stack: error.stack }),
-  });
-});
+app.use("*", notFound);
+app.use(errorHandler);
 
 module.exports = app;
