@@ -1,6 +1,7 @@
 // @ts-check
 const path = require("node:path");
 const config = require("../config");
+const logger = require("../logger");
 const pinata = require("../providers/pinata");
 
 /** @type {import("express").RequestHandler} */
@@ -38,7 +39,7 @@ const testPinataConnection = async (_req, res) => {
     const result = await pinata.testAuthentication();
     res.json({ status: "success", message: "Pinata connection working", data: result });
   } catch (error) {
-    console.error("Pinata connection test failed:", error);
+    logger.error({ err: error }, "Pinata connection test failed");
     res.status(500).json({
       status: "error",
       message: "Pinata connection failed",

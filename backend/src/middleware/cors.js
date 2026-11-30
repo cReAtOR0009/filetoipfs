@@ -1,6 +1,7 @@
 // @ts-check
 const cors = require("cors");
 const config = require("../config");
+const logger = require("../logger");
 
 /** @type {import("cors").CorsOptions} */
 const corsOptions = {
@@ -11,7 +12,7 @@ const corsOptions = {
     const { allowedOrigins } = config.cors;
     if (allowedOrigins.length > 0 && !allowedOrigins.includes(origin)) {
       // Unknown origins are logged but still allowed for now
-      console.log("CORS warning: Request from unapproved origin:", origin);
+      logger.warn({ origin }, "Request from unapproved origin");
     }
     callback(null, true);
   },

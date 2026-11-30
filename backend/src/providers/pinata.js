@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const axios = require("axios");
 const FormData = require("form-data");
 const config = require("../config");
+const logger = require("../logger");
 const { withRetry } = require("../utils/retry");
 
 const API_URL = "https://api.pinata.cloud";
@@ -14,7 +15,10 @@ const API_URL = "https://api.pinata.cloud";
  */
 const toPinataError = (prefix, error) => {
   if (error.response) {
-    console.error("Pinata response:", error.response.status, error.response.data);
+    logger.warn(
+      { status: error.response.status, body: error.response.data },
+      "Pinata returned an error",
+    );
   }
   return new Error(`${prefix}: ${error.response?.data?.error || error.message}`, { cause: error });
 };

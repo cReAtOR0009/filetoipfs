@@ -1,5 +1,6 @@
 // @ts-check
 const fs = require("node:fs/promises");
+const logger = require("../logger");
 
 /**
  * Delete a temporary upload, logging rather than throwing on failure.
@@ -10,7 +11,7 @@ const removeTempFile = async (filePath) => {
   try {
     await fs.rm(filePath, { force: true });
   } catch (error) {
-    console.error(`Error deleting temporary file ${filePath}:`, error);
+    logger.error({ err: error, filePath }, "Could not delete temporary file");
   }
 };
 

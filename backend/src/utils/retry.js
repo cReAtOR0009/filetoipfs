@@ -1,4 +1,5 @@
 // @ts-check
+const logger = require("../logger");
 
 /**
  * @typedef {object} RetryOptions
@@ -32,7 +33,7 @@ const withRetry = async (operation, options = {}) => {
       if (attempt >= attempts || !shouldRetry(error)) throw error;
 
       const delay = Math.min(baseDelayMs * 2 ** attempt, maxDelayMs);
-      console.log(`Attempt ${attempt} failed (${error.message}). Retrying in ${delay}ms...`);
+      logger.warn({ attempt, delay, reason: error.message }, "Attempt failed, retrying");
       await sleep(delay);
     }
   }

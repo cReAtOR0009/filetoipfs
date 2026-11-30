@@ -1,46 +1,45 @@
+// @ts-check
 const config = require("./src/config");
+const logger = require("./src/logger");
 const app = require("./src/app");
 const pinata = require("./src/providers/pinata");
 
-const { port: PORT } = config;
-const { maxFileSize: MAX_FILE_SIZE, dir: UPLOAD_DIR } = config.upload;
-
 // Check the Pinata credentials on startup so misconfiguration shows up in the logs early
-const testPinataConnection = async () => {
+const checkPinataConnection = async () => {
+  if (!config.pinata.jwt) {
+    logger.warn("PINATA_JWT is not set; Pinata uploads will fail");
+    return;
+  }
   try {
-    console.log("🔐 Testing Pinata connection...");
-    console.log("PINATA_JWT present:", !!config.pinata.jwt);
-
     await pinata.testAuthentication();
-    console.log("✅ Pinata connection successful");
+    logger.info("Pinata connection successful");
   } catch (error) {
-    console.error("❌ Pinata connection failed:", error.message);
-    console.log("⚠️  Uploads will fail until Pinata is properly configured");
+    logger.error({ err: error }, "Pinata connection failed; uploads will fail until it is fixed");
   }
 };
 
-testPinataConnection();
-
-const server = app.listen(PORT, () => {
-  console.log(`
-🚀 IPFS Upload Server is running!
-📍 Port: ${PORT}
-🌍 Environment: ${config.env}
-📁 Upload directory: ${UPLOAD_DIR}
-💾 Max file size: ${MAX_FILE_SIZE / (1024 * 1024)}MB
-🕒 Started at: ${new Date().toISOString()}
-  `);
+const server = app.listen(config.port, () => {
+  logger.info(
+    {
+      port: config.port,
+      env: config.env,
+      maxFileSizeMb: config.upload.maxFileSize / (1024 * 1024),
+    },
+    "IPFS upload server started",
+  );
+  checkPinataConnection();
 });
 
-const gracefulShutdown = (signal) => {
-  console.log(`\nReceived ${signal}. Starting graceful shutdown...`);
+/** @param {NodeJS.Signals} signal */
+const shutdown = (signal) => {
+  logger.info({ signal }, "Shutting down");
   server.close(() => {
-    console.log("HTTP server closed.");
+    logger.info("HTTP server closed");
     process.exit(0);
   });
 };
 
-process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
-process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
 
 module.exports = app;

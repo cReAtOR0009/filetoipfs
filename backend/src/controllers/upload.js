@@ -1,5 +1,6 @@
 // @ts-check
 const config = require("../config");
+const logger = require("../logger");
 const { removeTempFile } = require("../utils/files");
 
 /**
@@ -50,7 +51,10 @@ const createUploadHandler = (provider, { successMessage, missingFileCode = "NO_F
     }
 
     try {
-      console.log(`Uploading ${file.originalname} (${file.size} bytes) to ${provider.label}`);
+      logger.info(
+        { provider: provider.name, fileName: file.originalname, size: file.size },
+        "Uploading file",
+      );
 
       const { cid, url } = await provider.upload({
         path: file.path,
@@ -72,7 +76,7 @@ const createUploadHandler = (provider, { successMessage, missingFileCode = "NO_F
         },
       });
     } catch (error) {
-      console.error(`${provider.label} upload failed:`, error);
+      logger.error({ err: error, provider: provider.name }, "Upload failed");
 
       res.status(500).json({
         ...describeUploadError(error, provider),

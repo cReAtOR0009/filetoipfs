@@ -1,6 +1,7 @@
 // @ts-check
 const multer = require("multer");
 const config = require("../config");
+const logger = require("../logger");
 const { HttpError } = require("../utils/httpError");
 
 /** @type {import("express").RequestHandler} */
@@ -35,7 +36,7 @@ const errorHandler = (error, _req, res, _next) => {
     return res.status(error.status).json({ error: error.message, code: error.code });
   }
 
-  console.error("Unhandled error:", error);
+  logger.error({ err: error }, "Unhandled error");
 
   res.status(500).json({
     error: "Internal server error",
