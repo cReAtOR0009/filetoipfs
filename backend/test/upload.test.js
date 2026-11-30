@@ -172,6 +172,7 @@ describe("POST /api/upload-thirdweb", () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("success");
     expect(res.body.data).toMatchObject({
+      ipfsHash: "QmUNLLsPACCz1vLxQVkXqqLX5R1X345qqfHbsf67hvA3Nn",
       fileName: "photo.png",
       size: PNG.length,
       mimeType: "image/png",
