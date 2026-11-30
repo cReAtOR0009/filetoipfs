@@ -35,11 +35,10 @@ const tempFiles = () => (fs.existsSync(UPLOAD_DIR) ? fs.readdirSync(UPLOAD_DIR) 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 beforeAll(async () => {
-  process.env.PORT = "0";
   process.env.PINATA_JWT = "test-jwt";
   process.env.THIRDWEB_SECRET_KEY = "test-secret";
   mockServer.listen({ onUnhandledRequest: "error" });
-  app = (await import("../server.js")).default;
+  app = (await import("../src/app.js")).default;
 });
 
 afterEach(() => mockServer.resetHandlers());
