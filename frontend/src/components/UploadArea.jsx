@@ -15,18 +15,24 @@ const UploadArea = ({ onFileUpload, loading, progress, uploadedFile, isDragActiv
     setLocalDragActive(false);
   }, []);
 
-  const handleDrop = useCallback((e) => {
-    e.preventDefault();
-    setLocalDragActive(false);
-    const files = Array.from(e.dataTransfer.files);
-    const file = files[0];
-    if (file) onFileUpload(file);
-  }, [onFileUpload]);
+  const handleDrop = useCallback(
+    (e) => {
+      e.preventDefault();
+      setLocalDragActive(false);
+      const files = Array.from(e.dataTransfer.files);
+      const file = files[0];
+      if (file) onFileUpload(file);
+    },
+    [onFileUpload],
+  );
 
-  const handleFileSelect = useCallback((e) => {
-    const file = e.target.files[0];
-    if (file) onFileUpload(file);
-  }, [onFileUpload]);
+  const handleFileSelect = useCallback(
+    (e) => {
+      const file = e.target.files[0];
+      if (file) onFileUpload(file);
+    },
+    [onFileUpload],
+  );
 
   const dragActive = isDragActive || localDragActive;
 
@@ -70,10 +76,7 @@ const UploadProgress = ({ progress, uploadedFile }) => (
     {uploadedFile && <FilePreview file={uploadedFile} />}
 
     <div className="progress-bar-container">
-      <div
-        className="progress-bar"
-        style={{ width: `${progress}%` }}
-      ></div>
+      <div className="progress-bar" style={{ width: `${progress}%` }}></div>
     </div>
   </div>
 );
@@ -86,17 +89,11 @@ const UploadContent = ({ dragActive }) => (
     </div>
 
     <div>
-      <p className="dropzone-text">
-        {dragActive ? "Drop your file here!" : "Upload to IPFS"}
-      </p>
-      <p className="dropzone-hint">
-        Drag and drop any file, or click to browse
-      </p>
+      <p className="dropzone-text">{dragActive ? "Drop your file here!" : "Upload to IPFS"}</p>
+      <p className="dropzone-hint">Drag and drop any file, or click to browse</p>
     </div>
 
-    <div className="file-size-hint">
-      Supports all file types • Max file size: 100MB
-    </div>
+    <div className="file-size-hint">Supports all file types • Max file size: 100MB</div>
   </div>
 );
 
@@ -106,7 +103,8 @@ const FilePreview = ({ file }) => {
     if (fileType.startsWith("video/")) return <Video className="file-icon" />;
     if (fileType.startsWith("audio/")) return <Music className="file-icon" />;
     if (fileType.startsWith("text/")) return <FileText className="file-icon" />;
-    if (fileType.includes("zip") || fileType.includes("rar")) return <Archive className="file-icon" />;
+    if (fileType.includes("zip") || fileType.includes("rar"))
+      return <Archive className="file-icon" />;
     return <File className="file-icon" />;
   };
 

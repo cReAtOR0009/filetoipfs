@@ -1,5 +1,5 @@
-import { X } from 'lucide-react';
-import { useNotification } from '../contexts/NotificationContext';
+import { X } from "lucide-react";
+import { useNotification } from "../contexts/NotificationContext";
 
 const NotificationSystem = () => {
   const { notifications, removeNotification } = useNotification();
@@ -11,13 +11,13 @@ const NotificationSystem = () => {
       {notifications.map((notification) => (
         <div
           key={notification.id}
-          className={`notification ${notification.type} ${notification.persistent ? 'persistent' : ''}`}
+          className={`notification ${notification.type} ${notification.persistent ? "persistent" : ""}`}
         >
           <div className="notification-content">
             <span className="notification-message">{notification.message}</span>
-            
+
             {notification.action && (
-              <button 
+              <button
                 className="notification-action"
                 onClick={() => {
                   notification.action();
@@ -28,13 +28,13 @@ const NotificationSystem = () => {
               </button>
             )}
           </div>
-          
-          <button 
-  className="notification-close"
-  onClick={() => removeNotification(notification.id)}
->
-  <X size={16} />
-</button>
+
+          <button
+            className="notification-close"
+            onClick={() => removeNotification(notification.id)}
+          >
+            <X size={16} />
+          </button>
         </div>
       ))}
     </div>

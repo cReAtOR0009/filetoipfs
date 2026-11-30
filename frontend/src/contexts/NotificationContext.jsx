@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback } from "react";
 
 const NotificationContext = createContext();
 
@@ -11,19 +11,19 @@ export const NotificationProvider = ({ children }) => {
       duration = 4000,
       action,
       actionText = "Undo",
-      persistent = false
+      persistent = false,
     } = options;
 
     const id = Date.now();
-    const notification = { 
-      id, 
-      message, 
-      type, 
+    const notification = {
+      id,
+      message,
+      type,
       action,
       actionText,
-      persistent 
+      persistent,
     };
-    
+
     setNotifications((prev) => [...prev, notification]);
 
     // Auto-remove only if not persistent
@@ -48,20 +48,16 @@ export const NotificationProvider = ({ children }) => {
     notifications,
     addNotification,
     removeNotification,
-    clearAllNotifications
+    clearAllNotifications,
   };
 
-  return (
-    <NotificationContext.Provider value={value}>
-      {children}
-    </NotificationContext.Provider>
-  );
+  return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
 };
 
 export const useNotification = () => {
   const context = useContext(NotificationContext);
   if (!context) {
-    throw new Error('useNotification must be used within a NotificationProvider');
+    throw new Error("useNotification must be used within a NotificationProvider");
   }
   return context;
 };

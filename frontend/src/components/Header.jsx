@@ -4,9 +4,13 @@ import { Shield, Zap, Globe, Info, AlertTriangle } from "lucide-react";
 const Header = () => (
   <div className="header">
     <h1 className="main-title">IPFS Uploader</h1>
-    
+
     <p className="subtitle">
-      This project implements a full-stack decentralized file storage system using IPFS technology. The architecture consists of a React frontend interface coupled with a secure Node.js backend server. Files are processed through Pinata/Thirdweb's SDK to ensure reliable uploads to the IPFS network, creating tamper-proof, permanent storage links. The solution provides users with immutable file storage capabilities while maintaining security and accessibility.
+      This project implements a full-stack decentralized file storage system using IPFS technology.
+      The architecture consists of a React frontend interface coupled with a secure Node.js backend
+      server. Files are processed through Pinata/Thirdweb's SDK to ensure reliable uploads to the
+      IPFS network, creating tamper-proof, permanent storage links. The solution provides users with
+      immutable file storage capabilities while maintaining security and accessibility.
     </p>
 
     <FeaturePills />
@@ -61,8 +65,9 @@ const DisclaimerSection = () => (
     </h4>
     <div className="disclaimer-content">
       <p>
-        <strong>Copyright Notice:</strong> This service provides access to IPFS storage infrastructure. 
-        You retain copyright ownership of your original content, but understand the implications of decentralized storage.
+        <strong>Copyright Notice:</strong> This service provides access to IPFS storage
+        infrastructure. You retain copyright ownership of your original content, but understand the
+        implications of decentralized storage.
       </p>
       <ul className="disclaimer-list">
         <li> You maintain copyright ownership of your original creative works</li>

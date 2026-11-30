@@ -23,7 +23,7 @@ export const useUploadHistory = () => {
 
   const addToHistory = (file, ipfsUrl) => {
     console.log("addToHistory called with:", file.name, ipfsUrl);
-    
+
     const historyItem = {
       id: Date.now(),
       name: file.name,
@@ -33,14 +33,14 @@ export const useUploadHistory = () => {
       timestamp: new Date().toISOString(),
     };
 
-    setUploadHistory(prev => {
-      const newHistory = [historyItem, ...prev.filter(item => item.url !== ipfsUrl).slice(0, 9)];
+    setUploadHistory((prev) => {
+      const newHistory = [historyItem, ...prev.filter((item) => item.url !== ipfsUrl).slice(0, 9)];
       return newHistory;
     });
   };
 
   const removeFromHistory = (id) => {
-    setUploadHistory(prev => prev.filter(item => item.id !== id));
+    setUploadHistory((prev) => prev.filter((item) => item.id !== id));
   };
 
   const clearHistory = () => {

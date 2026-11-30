@@ -1,4 +1,4 @@
-```markdown
+````markdown
 # IPFS File Uploader
 
 A modern, full-stack application for uploading files to IPFS (InterPlanetary File System) with a beautiful React frontend and robust Node.js backend. Supports multiple storage providers with automatic fallback.
@@ -33,7 +33,7 @@ cd filetoipfs
 cd backend
 npm install
 
-# 3. Install frontend dependencies  
+# 3. Install frontend dependencies
 cd ../frontend
 npm install
 
@@ -55,18 +55,21 @@ npm run dev
 cd frontend
 npm run dev
 ```
+````
 
 Visit `http://localhost:5173` to use the application.
 
 ## 🔧 API Endpoints
 
 ### Upload File
+
 ```http
 POST /api/upload
 Content-Type: multipart/form-data
 ```
 
 **Response:**
+
 ```json
 {
   "status": "success",
@@ -81,6 +84,7 @@ Content-Type: multipart/form-data
 ```
 
 ### Test Connection
+
 ```http
 GET /api/pinata-test
 ```
@@ -108,11 +112,13 @@ filetoipfs/
 ## 💾 Storage Providers
 
 ### Pinata (Recommended)
+
 - **Free Tier**: 1GB storage, 100 files
 - **File Limit**: 100MB per file
 - **Get API Keys**: https://pinata.cloud
 
 ### Thirdweb Storage
+
 - **Free Tier**: Generous limits
 - **Get API Keys**: https://thirdweb.com
 
@@ -132,21 +138,23 @@ NODE_ENV=development
 
 ```jsx
 // Main components structure
-import IPFSUploader from './components/IPFSUploader';
-import UploadArea from './components/UploadArea';
-import ResultsSection from './components/ResultsSection';
-import UploadHistory from './components/UploadHistory';
+import IPFSUploader from "./components/IPFSUploader";
+import UploadArea from "./components/UploadArea";
+import ResultsSection from "./components/ResultsSection";
+import UploadHistory from "./components/UploadHistory";
 ```
 
 ## 🚀 Deployment
 
 ### Backend (Render/Railway)
+
 ```bash
 # Set environment variables in your hosting platform
 # Deploy from backend directory
 ```
 
 ### Frontend (Netlify/Vercel)
+
 ```bash
 cd frontend
 npm run build
@@ -158,18 +166,22 @@ npm run build
 ### Common Issues
 
 1. **Upload Fails with 402 Error**
+
    ```bash
    # Check Pinata account limits at https://pinata.cloud
    # Switch providers in the app interface
    ```
 
 2. **CORS Errors**
+
    ```javascript
    // Ensure backend has proper CORS configuration
-   app.use(cors({
-     origin: ['http://localhost:5173', 'your-production-domain.com'],
-     credentials: true
-   }));
+   app.use(
+     cors({
+       origin: ["http://localhost:5173", "your-production-domain.com"],
+       credentials: true,
+     }),
+   );
    ```
 
 3. **File Size Limits**
@@ -177,6 +189,7 @@ npm run build
    - Split larger files or use alternative storage
 
 ### Debug Mode
+
 ```bash
 # Enable detailed logging
 NODE_ENV=development npm run dev
@@ -185,6 +198,7 @@ NODE_ENV=development npm run dev
 ## 📋 Available Scripts
 
 ### Backend
+
 ```bash
 npm run dev      # Development mode with hot reload
 npm start        # Production mode
@@ -192,6 +206,7 @@ npm test         # Run tests
 ```
 
 ### Frontend
+
 ```bash
 npm run dev      # Development server
 npm run build    # Production build
@@ -227,6 +242,7 @@ This project is licensed under the MIT License.
 ---
 
 **Note**: For production use, ensure proper error handling, security measures, and consider using paid IPFS services for reliable file storage.
+
 ```
 
 LEGAL DISCLAIMER AND TERMS OF SERVICE
@@ -378,3 +394,4 @@ By using this Service, you affirm under penalty of perjury that:
 ✅ I understand that copyright infringement may result in severe penalties
 
 This is a legally binding agreement. If you do not understand these terms, consult with a legal professional before using the Service.
+```
