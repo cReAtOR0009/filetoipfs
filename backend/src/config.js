@@ -57,6 +57,10 @@ const config = Object.freeze({
       "application/json",
       "application/octet-stream",
     ]),
+    retry: Object.freeze({
+      attempts: 3,
+      baseDelayMs: parseInteger(process.env.UPLOAD_RETRY_BASE_DELAY_MS, 1000),
+    }),
   }),
 
   pinata: Object.freeze({

@@ -12,6 +12,7 @@ const corsMiddleware = require("./middleware/cors");
 const { uploadLimiter, generalLimiter } = require("./middleware/rateLimit");
 const upload = require("./middleware/upload");
 const { notFound, errorHandler } = require("./middleware/errors");
+const { withRetry } = require("./utils/retry");
 
 const MAX_FILE_SIZE = config.upload.maxFileSize;
 const UPLOAD_DIR = config.upload.dir;
@@ -101,7 +102,7 @@ const uploadToIPFS = async (req, res) => {
     console.log(`Uploading file to IPFS: ${req.file.originalname} (${fileContent.length} bytes)`);
 
     // Upload to IPFS with retry logic
-    const uploadResult = await retryUpload(() => storage.upload(fileContent), 3);
+    const uploadResult = await withRetry(() => storage.upload(fileContent), config.upload.retry);
     const ipfsUrl = storage.resolveScheme(uploadResult);
 
     console.log(`File uploaded successfully: ${req.file.originalname} -> ${ipfsUrl}`);
@@ -140,26 +141,6 @@ const uploadToIPFS = async (req, res) => {
   } finally {
     if (filePath) {
       cleanupFile(filePath);
-    }
-  }
-};
-
-// Retry logic for IPFS uploads
-const retryUpload = async (uploadFn, maxRetries = 3) => {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      return await uploadFn();
-    } catch (error) {
-      console.log(`Upload attempt ${attempt} failed:`, error.message);
-
-      if (attempt === maxRetries) {
-        throw error;
-      }
-
-      // Wait before retry (exponential backoff)
-      const delay = Math.min(1000 * Math.pow(2, attempt), 10000);
-      console.log(`Retrying in ${delay}ms...`);
-      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 };

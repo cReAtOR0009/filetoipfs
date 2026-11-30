@@ -37,6 +37,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 beforeAll(async () => {
   process.env.PINATA_JWT = "test-jwt";
   process.env.THIRDWEB_SECRET_KEY = "test-secret";
+  process.env.UPLOAD_RETRY_BASE_DELAY_MS = "1";
   mockServer.listen({ onUnhandledRequest: "error" });
   app = (await import("../src/app.js")).default;
 });
