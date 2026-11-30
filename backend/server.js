@@ -1,6 +1,6 @@
 const config = require("./src/config");
 const app = require("./src/app");
-const pinataService = require("./utils/pinataService.js");
+const pinata = require("./src/providers/pinata");
 
 const { port: PORT } = config;
 const { maxFileSize: MAX_FILE_SIZE, dir: UPLOAD_DIR } = config.upload;
@@ -11,7 +11,7 @@ const testPinataConnection = async () => {
     console.log("🔐 Testing Pinata connection...");
     console.log("PINATA_JWT present:", !!config.pinata.jwt);
 
-    await pinataService.testAuthentication();
+    await pinata.testAuthentication();
     console.log("✅ Pinata connection successful");
   } catch (error) {
     console.error("❌ Pinata connection failed:", error.message);

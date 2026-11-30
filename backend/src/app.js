@@ -6,7 +6,7 @@ const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
 const { ThirdwebStorage } = require("@thirdweb-dev/storage");
-const pinataService = require("../utils/pinataService.js");
+const pinata = require("./providers/pinata");
 const config = require("./config");
 const corsMiddleware = require("./middleware/cors");
 const { uploadLimiter, generalLimiter } = require("./middleware/rateLimit");
@@ -224,17 +224,19 @@ app.post("/api/upload-pinata", upload, async (req, res) => {
 
     console.log(`📤 Uploading to Pinata: ${req.file.originalname}`);
 
-    // Upload to Pinata
-    const pinataResult = await pinataService.uploadFile(filePath, req.file.originalname);
-
-    const ipfsUrl = `${config.pinata.gatewayUrl}/${pinataResult.IpfsHash}`;
+    const { cid, url: ipfsUrl } = await pinata.upload({
+      path: req.file.path,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+    });
 
     res.status(200).json({
       status: "success",
       message: "File uploaded to IPFS via Pinata",
       data: {
         ipfsUrl,
-        ipfsHash: pinataResult.IpfsHash,
+        ipfsHash: cid,
         fileName: req.file.originalname,
         size: req.file.size,
         mimeType: req.file.mimetype,
@@ -262,7 +264,7 @@ app.post("/api/upload-pinata", upload, async (req, res) => {
 app.get("/api/pinata-test", async (req, res) => {
   try {
     console.log("🔐 Testing Pinata connection via API...");
-    const result = await pinataService.testAuthentication();
+    const result = await pinata.testAuthentication();
     res.json({
       status: "success",
       message: "Pinata connection working",
