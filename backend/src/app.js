@@ -5,23 +5,18 @@ const compression = require("compression");
 const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
-const { ThirdwebStorage } = require("@thirdweb-dev/storage");
 const pinata = require("./providers/pinata");
+const thirdweb = require("./providers/thirdweb");
 const config = require("./config");
 const corsMiddleware = require("./middleware/cors");
 const { uploadLimiter, generalLimiter } = require("./middleware/rateLimit");
 const upload = require("./middleware/upload");
 const { notFound, errorHandler } = require("./middleware/errors");
-const { withRetry } = require("./utils/retry");
 
 const MAX_FILE_SIZE = config.upload.maxFileSize;
 const UPLOAD_DIR = config.upload.dir;
 
 const app = express();
-
-const storage = new ThirdwebStorage({
-  secretKey: config.thirdweb.secretKey,
-});
 
 app.use(corsMiddleware);
 app.options("*", corsMiddleware);
@@ -73,7 +68,6 @@ const healthCheck = (req, res) => {
 
 // server.js - Updated upload endpoint
 const uploadToIPFS = async (req, res) => {
-  console.log("using---thirdweb--------");
   let filePath = null;
 
   try {
@@ -88,22 +82,14 @@ const uploadToIPFS = async (req, res) => {
 
     filePath = req.file.path;
 
-    // Read file content
-    const fileContent = fs.readFileSync(filePath);
+    console.log(`Uploading file to IPFS: ${req.file.originalname} (${req.file.size} bytes)`);
 
-    // Add file size validation
-    if (fileContent.length > MAX_FILE_SIZE) {
-      return res.status(413).json({
-        error: "File size exceeds 100MB limit",
-        code: "FILE_TOO_LARGE",
-      });
-    }
-
-    console.log(`Uploading file to IPFS: ${req.file.originalname} (${fileContent.length} bytes)`);
-
-    // Upload to IPFS with retry logic
-    const uploadResult = await withRetry(() => storage.upload(fileContent), config.upload.retry);
-    const ipfsUrl = storage.resolveScheme(uploadResult);
+    const { url: ipfsUrl } = await thirdweb.upload({
+      path: filePath,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+    });
 
     console.log(`File uploaded successfully: ${req.file.originalname} -> ${ipfsUrl}`);
 
