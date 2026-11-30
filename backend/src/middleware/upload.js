@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const multer = require("multer");
 const config = require("../config");
+const { HttpError } = require("../utils/httpError");
 
 const { dir, maxFileSize, allowedMimeTypes } = config.upload;
 
@@ -17,7 +18,7 @@ const upload = multer({
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error(`File type ${file.mimetype} is not allowed`));
+      cb(new HttpError(415, "UNSUPPORTED_FILE_TYPE", `File type ${file.mimetype} is not allowed`));
     }
   },
 });

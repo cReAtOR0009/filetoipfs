@@ -1,6 +1,7 @@
 // @ts-check
 const multer = require("multer");
 const config = require("../config");
+const { HttpError } = require("../utils/httpError");
 
 /** @type {import("express").RequestHandler} */
 const notFound = (req, res) => {
@@ -28,6 +29,10 @@ const errorHandler = (error, _req, res, _next) => {
         code: "TOO_MANY_FILES",
       });
     }
+  }
+
+  if (error instanceof HttpError) {
+    return res.status(error.status).json({ error: error.message, code: error.code });
   }
 
   console.error("Unhandled error:", error);

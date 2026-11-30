@@ -77,6 +77,18 @@ describe("POST /api/upload-pinata", () => {
     expect(res.body).toEqual({ error: "No file uploaded", code: "NO_FILE" });
   });
 
+  it("rejects a file type that is not allowed", async () => {
+    const res = await request(app)
+      .post("/api/upload-pinata")
+      .attach("file", Buffer.from("<svg/>"), { filename: "x.svg", contentType: "image/svg+xml" });
+
+    expect(res.status).toBe(415);
+    expect(res.body).toEqual({
+      error: "File type image/svg+xml is not allowed",
+      code: "UNSUPPORTED_FILE_TYPE",
+    });
+  });
+
   it("uploads the file and returns the gateway url", async () => {
     const before = tempFiles();
     const res = await request(app)
