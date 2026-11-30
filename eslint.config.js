@@ -22,6 +22,10 @@ export default [
     },
   },
   {
+    files: ["backend/test/**/*.js", "backend/vitest.config.js"],
+    languageOptions: { sourceType: "module" },
+  },
+  {
     files: ["frontend/**/*.{js,jsx}"],
     languageOptions: {
       ecmaVersion: "latest",

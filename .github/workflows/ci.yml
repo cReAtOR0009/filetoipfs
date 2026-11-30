@@ -35,6 +35,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npm test
       - name: Smoke test
         run: |
           PORT=4000 node server.js &
