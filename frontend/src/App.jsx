@@ -1,11 +1,10 @@
 // IPFSUploader.jsx
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Database } from "lucide-react";
 import "./styles/home.css";
 import ThemeToggle from "./components/ThemeToggle";
-import { NotificationProvider, useNotification } from "./contexts/NotificationContext";
+import { useNotification } from "./contexts/NotificationContext";
 
-// import { useNotification } from '../contexts/NotificationContext';
 import Header from "./components/Header";
 import UploadArea from "./components/UploadArea";
 import ResultsSection from "./components/ResultsSection";
@@ -13,19 +12,13 @@ import UploadHistory from "./components/UploadHistory";
 import Footer from "./components/Footer";
 import { useUploadToIPFS } from "./utils/uploadService";
 import { useUploadHistory } from "./hooks/useUploadHistory";
-import DisclaimerSection, { DisclaimerOverlay, useDisclaimer } from "./components/Disclaimer";
+import { DisclaimerOverlay, useDisclaimer } from "./components/Disclaimer";
 import NotificationSystem from "./components/NotificationSystem";
 import Platform from "./components/Platform";
 
 export default function IPFSUploader() {
-  const {
-    showDisclaimer,
-    showUploadDisclaimer,
-    requireUploadDisclaimer,
-    handleUploadAccept,
-    handleCancelUpload,
-    onAccept,
-  } = useDisclaimer();
+  const { showDisclaimer, showUploadDisclaimer, handleUploadAccept, handleCancelUpload, onAccept } =
+    useDisclaimer();
   const [ipfsUrl, setIpfsUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -95,7 +88,7 @@ export default function IPFSUploader() {
     try {
       await navigator.clipboard.writeText(ipfsUrl);
       addNotification("URL copied to clipboard!", { type: "success", duration: 2000 });
-    } catch (err) {
+    } catch {
       addNotification("Failed to copy to clipboard", { type: "error", duration: 2000 });
     }
   }, [ipfsUrl, addNotification]);

@@ -72,7 +72,7 @@ const HistoryItem = ({ item, onRemoveItem }) => {
     try {
       await navigator.clipboard.writeText(text);
       addNotification("URL copied to clipboard!", { type: "success", duration: 2000 });
-    } catch (err) {
+    } catch {
       addNotification("Failed to copy URL", { type: "error" });
     }
   };

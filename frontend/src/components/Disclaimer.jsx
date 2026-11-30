@@ -1,5 +1,5 @@
 // components/Disclaimer.jsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { AlertTriangle, X, Check, FileWarning } from "lucide-react";
 
 const DisclaimerSection = () => (
@@ -31,11 +31,7 @@ const DisclaimerSection = () => (
 
 // Overlay Modal for first-time visitors
 const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onCancelUpload }) => {
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
+  const [isVisible, setIsVisible] = useState(true);
 
   if (!isVisible) return null;
 
@@ -186,16 +182,11 @@ const DisclaimerOverlay = ({ onAccept, showUploadDisclaimer, onUploadAccept, onC
 
 // Hook to manage disclaimer state
 export const useDisclaimer = () => {
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [showDisclaimer, setShowDisclaimer] = useState(
+    () => !localStorage.getItem("disclaimerAccepted"),
+  );
   const [showUploadDisclaimer, setShowUploadDisclaimer] = useState(false);
   const [pendingUpload, setPendingUpload] = useState(null);
-
-  useEffect(() => {
-    const accepted = localStorage.getItem("disclaimerAccepted");
-    if (!accepted) {
-      setShowDisclaimer(true);
-    }
-  }, []);
 
   const requireUploadDisclaimer = (file) => {
     const accepted = localStorage.getItem("uploadDisclaimerAccepted");

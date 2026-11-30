@@ -52,7 +52,7 @@ export const useUploadToIPFS = (platform = "pinata") => {
               try {
                 const errorData = JSON.parse(xhr.responseText);
                 errorMessage = errorData.error || errorMessage;
-              } catch (e) {
+              } catch {
                 errorMessage = `Upload failed with status: ${xhr.status} try switching platform`;
               }
               console.error(`Upload failed (${xhr.status}):`, errorMessage);
@@ -110,7 +110,7 @@ export const useUploadToIPFS = (platform = "pinata") => {
         }
       });
     },
-    [platform],
+    [link],
   );
 
   return uploadToIPFS;
