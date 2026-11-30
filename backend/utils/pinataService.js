@@ -39,6 +39,7 @@ class PinataService {
       }
       throw new Error(
         `Pinata authentication failed: ${error.response?.data?.error || error.message}`,
+        { cause: error },
       );
     }
   }
@@ -87,7 +88,9 @@ class PinataService {
         console.error("Response status:", error.response.status);
         console.error("Response data:", error.response.data);
       }
-      throw new Error(`Pinata upload failed: ${error.response?.data?.error || error.message}`);
+      throw new Error(`Pinata upload failed: ${error.response?.data?.error || error.message}`, {
+        cause: error,
+      });
     }
   }
 }

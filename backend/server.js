@@ -7,7 +7,6 @@ const morgan = require("morgan");
 const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
-const path = require("path");
 const { ThirdwebStorage } = require("@thirdweb-dev/storage");
 const pinataService = require("./utils/pinataService.js");
 
@@ -311,7 +310,7 @@ const getStats = async (req, res) => {
         },
       },
     });
-  } catch (error) {
+  } catch {
     res.status(500).json({
       error: "Failed to retrieve server statistics",
       code: "STATS_ERROR",
@@ -423,7 +422,7 @@ app.use("*", (req, res) => {
 });
 
 // Global error handler
-app.use((error, req, res, next) => {
+app.use((error, req, res, _next) => {
   // Multer errors
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") {
