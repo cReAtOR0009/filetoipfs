@@ -9,7 +9,7 @@
     "start": "node server.js"
   },
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "@thirdweb-dev/storage": "^2.0.9",
     "axios": "^1.12.2",
