@@ -1,6 +1,6 @@
 // @ts-check
 const express = require("express");
-const helmet = require("helmet");
+const { default: helmet } = require("helmet");
 const compression = require("compression");
 const { pinoHttp } = require("pino-http");
 const logger = require("./logger");

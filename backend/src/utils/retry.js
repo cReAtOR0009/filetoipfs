@@ -33,7 +33,8 @@ const withRetry = async (operation, options = {}) => {
       if (attempt >= attempts || !shouldRetry(error)) throw error;
 
       const delay = Math.min(baseDelayMs * 2 ** attempt, maxDelayMs);
-      logger.warn({ attempt, delay, reason: error.message }, "Attempt failed, retrying");
+      const reason = error instanceof Error ? error.message : String(error);
+      logger.warn({ attempt, delay, reason }, "Attempt failed, retrying");
       await sleep(delay);
     }
   }
